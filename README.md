@@ -1,82 +1,61 @@
-#  Loan Default Risk Predictor
+# Loan Default Risk Predictor
 
-> Machine learning system that predicts the likelihood of a loan applicant defaulting, using EDA, feature engineering, and a Random Forest classifier — deployed as an interactive web app.
+A machine learning web app that estimates the chance that a loan applicant will default.
 
- **Live Demo:** [https://loandefault-mmssqoxvlhd4nkgzersiew.streamlit.app/](https://loandefault-mmssqoxvlhd4nkgzersiew.streamlit.app/)
+**Live demo:** https://loandefault-mmssqoxvlhd4nkgzersiew.streamlit.app/
 
----
+## Problem
 
-##  Problem Statement
+A lender has to judge the risk of a loan before approving it. Missing a likely defaulter usually costs more than reviewing a good applicant twice, so this project tunes the decision cut-off around that difference.
 
-Lenders need to assess the risk of default before approving a loan. Manual underwriting is slow and inconsistent. This project builds a classification model that predicts default risk from applicant attributes (income, employment history, loan grade, credit history) and serves predictions through a live web interface.
+## Results (test set, 20% of the data)
 
----
-
-##  What This Project Demonstrates
-
-- Exploratory Data Analysis — distribution analysis, outlier detection, default-rate breakdowns by loan grade
-- Feature engineering — categorical encoding, missing value imputation, feature scaling
-- Model comparison — Logistic Regression (baseline) vs Random Forest, evaluated on accuracy, precision, recall, F1, and ROC-AUC
-- Model interpretability — feature importance ranking to explain what drives default risk
-- End-to-end deployment — from raw CSV to a live, interactive prediction tool
-
----
-
-##  Tech Stack
-
-| Layer | Technology |
+| Metric | Value |
 |---|---|
-| Language | Python |
-| Data Processing | pandas, NumPy |
-| Modeling | scikit-learn (Logistic Regression, Random Forest) |
-| Visualization | Matplotlib, Seaborn |
-| Deployment | Streamlit Community Cloud |
+| Recall (defaulters caught) | 84.4% |
+| Precision (correct "high risk" flags) | 65.3% |
+| ROC-AUC | 0.942 |
+| Decision threshold | 0.14 |
 
----
+## Approach
 
-## Model Performance
+- **Data:** 32,581 loan records, about 22% of them defaults
+- **Cleaning:** removed ages above 100 and employment lengths above 50 years
+- **Split:** 60% train, 20% validation, 20% test (stratified)
+- **Pipeline:** ordinal encoding and `HistGradientBoostingClassifier`, which handles missing values itself
+- **Threshold:** chosen on the validation set, assuming a missed defaulter costs 5 times as much as a false alarm
 
-| Metric | Logistic Regression | Random Forest |
-|---|---|---|
-| Accuracy | 84.6% | 92.1% |
-| Precision | 74.0% | 96.7% |
-| Recall | 45.0% | 66.1% |
-| ROC-AUC | 84.2% | 91.4% |
+## Limitations
 
-Random Forest was selected as the final model based on its superior performance across all metrics.
+- About 1 in 3 "high risk" flags is a false alarm, so a flag should lead to a review, not an automatic rejection.
+- Loan grade and interest rate are usually set by a lender's own risk assessment, so the model suits a stage after those are known.
+- The model uses age. It has not been checked for fairness and should not be used for real lending decisions.
+- The 5:1 cost ratio is an assumption, not a figure from a real lender.
 
----
+## Project files
 
-##  Project Structure
+| File | Purpose |
+|---|---|
+| `train.py` | Trains the model and saves `best_model.pkl` |
+| `app.py` | Streamlit web app |
+| `eda.py` | Exploratory data analysis and charts |
+| `credit_risk.csv` | Dataset |
 
-loandefault/
-├── credit_risk.csv
-├── eda.py
-├── preprocessing.py
-├── train_model.py
-├── app.py
-├── best_model.pkl
-├── requirements.txt
-└── README.md
+## Run locally
 
----
+Needs Python 3.13.
 
-##  Key Insights
-
-- Loan grade and interest rate were among the strongest predictors of default
-- Applicants with a prior default on file showed significantly higher default probability
-- Random Forest's higher precision means very few false default-flags, making it suitable for risk-sensitive lending decisions
-
----
-
-##  How to Run Locally
-
+```
 git clone https://github.com/PalakRajput-AI/loandefault.git
 cd loandefault
 pip install -r requirements.txt
-python eda.py
-python preprocessing.py
-python train_model.py
+python train.py
 streamlit run app.py
+```
 
+## Next steps
+
+- Show the reason behind each prediction with SHAP
+- Add cross-validation and hyperparameter tuning
+- Check how results differ across age groups
 
